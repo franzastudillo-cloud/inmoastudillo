@@ -28,37 +28,114 @@ const SellerWelcomeModal = lazy(() =>
   import('./components/SellerWelcomeModal').then((m) => ({ default: m.SellerWelcomeModal }))
 );
 
-export default function App() {
-  // Navigation state (supports #admin and direct hash changes)
-  const [currentView, setCurrentView] = useState<ViewType>(() => {
-    if (typeof window !== 'undefined' && window.location.hash) {
-      if (window.location.hash === '#admin') return 'admin';
-      const hash = window.location.hash.replace('#', '') as ViewType;
-      if (['inicio', 'propiedades', 'tramites', 'contacto', 'admin'].includes(hash)) {
-        return hash;
-      }
+const VIEW_METADATA: Record<ViewType, { title: string; description: string; canonical: string; robots?: string }> = {
+  inicio: {
+    title: 'Inmo Astudillo | Inmobiliaria en Pastaza, Ventas de Terrenos en Puyo & Trámites Notariales Ecuador',
+    description: 'Inmobiliaria en Pastaza: ventas de terrenos en Puyo, casas y fincas con estudio de títulos. Asesoría en trámites notariales en Ecuador.',
+    canonical: 'https://inmo-astudillo.com/',
+  },
+  propiedades: {
+    title: 'Propiedades y Terrenos en Venta en Puyo, Pastaza | Inmo Astudillo',
+    description: 'Venta de terrenos, lotes urbanizados, casas y fincas en Puyo y la provincia de Pastaza con levantamiento planimétrico y títulos saneados.',
+    canonical: 'https://inmo-astudillo.com/propiedades',
+  },
+  tramites: {
+    title: 'Trámites Notariales e Inmobiliarios en Ecuador | Inmo Astudillo',
+    description: 'Asesoría en trámites notariales en Ecuador: promesas de compraventa, minutas, levantamiento de hipotecas, estudio de títulos, cálculo de alcabalas y plusvalía.',
+    canonical: 'https://inmo-astudillo.com/tramites',
+  },
+  contacto: {
+    title: 'Contacto y Ubicación en Puyo, Pastaza | Inmo Astudillo',
+    description: 'Visítanos en Calle Lucindo Ortega y 9 de Octubre, Puyo, Pastaza. Teléfono y WhatsApp directo +593 994773533. Corredor Cbr. Daniel Astudillo.',
+    canonical: 'https://inmo-astudillo.com/contacto',
+  },
+  admin: {
+    title: 'Panel de Administración | Inmo Astudillo',
+    description: 'Acceso privado de administración para gestión de propiedades de Inmo Astudillo.',
+    canonical: 'https://inmo-astudillo.com/admin',
+    robots: 'noindex, nofollow',
+  },
+};
+
+function getViewFromLocation(): ViewType {
+  if (typeof window === 'undefined') return 'inicio';
+
+  // 1. Revisar ruta limpia en pathname (ej: /propiedades, /tramites, /contacto, /admin)
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (['propiedades', 'tramites', 'contacto', 'admin'].includes(path)) {
+    return path as ViewType;
+  }
+
+  // 2. Revisar hash como respaldo compatible (ej: #propiedades, #tramites, #admin)
+  if (window.location.hash) {
+    if (window.location.hash === '#admin') return 'admin';
+    const hash = window.location.hash.replace('#', '').toLowerCase();
+    if (['inicio', 'propiedades', 'tramites', 'contacto', 'admin'].includes(hash)) {
+      return hash as ViewType;
     }
-    return 'inicio';
-  });
+  }
+
+  return 'inicio';
+}
+
+export default function App() {
+  // Navigation state sincronizado con pathname y hash
+  const [currentView, setCurrentView] = useState<ViewType>(getViewFromLocation);
 
   // Real properties from Cloudflare D1 Backend (no sample data, no localStorage)
   const [properties, setProperties] = useState<Property[]>([]);
 
+  // Sincronizar navegacion hacia adelante / atras con history API y hash
   useEffect(() => {
-    const syncHash = () => {
-      if (window.location.hash === '#admin') {
-        setCurrentView('admin');
-      } else {
-        const hash = window.location.hash.replace('#', '') as ViewType;
-        if (['inicio', 'propiedades', 'tramites', 'contacto', 'admin'].includes(hash)) {
-          setCurrentView(hash);
-        }
-      }
+    const syncLocation = () => {
+      setCurrentView(getViewFromLocation());
     };
 
-    window.addEventListener('hashchange', syncHash);
-    return () => window.removeEventListener('hashchange', syncHash);
+    window.addEventListener('popstate', syncLocation);
+    window.addEventListener('hashchange', syncLocation);
+    return () => {
+      window.removeEventListener('popstate', syncLocation);
+      window.removeEventListener('hashchange', syncLocation);
+    };
   }, []);
+
+  // Actualizador dinamico de metaetiquetas SEO y canónicas por vista
+  useEffect(() => {
+    const meta = VIEW_METADATA[currentView] || VIEW_METADATA.inicio;
+    document.title = meta.title;
+
+    const setMeta = (selector: string, attr: string, value: string) => {
+      let el = document.querySelector(selector);
+      if (!el) {
+        el = document.createElement(selector.startsWith('link') ? 'link' : 'meta');
+        if (selector.includes('[name=')) {
+          const match = selector.match(/\[name="([^"]+)"\]/);
+          if (match) (el as HTMLMetaElement).name = match[1];
+        } else if (selector.includes('[property=')) {
+          const match = selector.match(/\[property="([^"]+)"\]/);
+          if (match) (el as HTMLMetaElement).setAttribute('property', match[1]);
+        } else if (selector.includes('[rel=')) {
+          const match = selector.match(/\[rel="([^"]+)"\]/);
+          if (match) (el as HTMLLinkElement).rel = match[1];
+        }
+        document.head.appendChild(el);
+      }
+      el.setAttribute(attr, value);
+    };
+
+    setMeta('meta[name="description"]', 'content', meta.description);
+    setMeta('link[rel="canonical"]', 'href', meta.canonical);
+    setMeta('meta[property="og:title"]', 'content', meta.title);
+    setMeta('meta[property="og:description"]', 'content', meta.description);
+    setMeta('meta[property="og:url"]', 'content', meta.canonical);
+    setMeta('meta[name="twitter:title"]', 'content', meta.title);
+    setMeta('meta[name="twitter:description"]', 'content', meta.description);
+    setMeta(
+      'meta[name="robots"]',
+      'content',
+      meta.robots || 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+    );
+  }, [currentView]);
 
   // Fetch live properties from Cloudflare D1 backend
   useEffect(() => {
@@ -99,10 +176,9 @@ export default function App() {
 
   const handleNavigate = (view: ViewType) => {
     setCurrentView(view);
-    if (view === 'admin') {
-      window.location.hash = 'admin';
-    } else {
-      window.location.hash = view;
+    const targetPath = view === 'inicio' ? '/' : `/${view}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ view }, '', targetPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

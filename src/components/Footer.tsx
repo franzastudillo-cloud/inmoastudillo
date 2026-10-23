@@ -103,20 +103,22 @@ export const Footer: React.FC<FooterProps> = ({
           </span>
           <ul className="flex flex-col gap-2.5 text-xs text-slate-600">
             <li>
-              <button 
-                onClick={() => onNavigate('inicio')}
+              <a 
+                href="/"
+                onClick={(e) => { e.preventDefault(); onNavigate('inicio'); }}
                 className="hover:text-emerald-700 hover:underline transition-colors text-left cursor-pointer"
               >
                 Inicio
-              </button>
+              </a>
             </li>
             <li>
-              <button 
-                onClick={() => onNavigate('propiedades')}
+              <a 
+                href="/propiedades"
+                onClick={(e) => { e.preventDefault(); onNavigate('propiedades'); }}
                 className="hover:text-emerald-700 hover:underline transition-colors text-left cursor-pointer"
               >
                 Catálogo de Inmuebles Seleccionados
-              </button>
+              </a>
             </li>
             <li>
               <button 
@@ -127,20 +129,22 @@ export const Footer: React.FC<FooterProps> = ({
               </button>
             </li>
             <li>
-              <button 
-                onClick={() => onNavigate('tramites')}
+              <a 
+                href="/tramites"
+                onClick={(e) => { e.preventDefault(); onNavigate('tramites'); }}
                 className="hover:text-emerald-700 hover:underline transition-colors text-left cursor-pointer"
               >
                 Trámites Notariales & Compraventa
-              </button>
+              </a>
             </li>
             <li>
-              <button 
-                onClick={() => onNavigate('contacto')}
+              <a 
+                href="/contacto"
+                onClick={(e) => { e.preventDefault(); onNavigate('contacto'); }}
                 className="hover:text-emerald-700 hover:underline transition-colors text-left cursor-pointer"
               >
                 Contacto & Ubicación de Sede
-              </button>
+              </a>
             </li>
           </ul>
         </div>

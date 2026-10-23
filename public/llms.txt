@@ -17,7 +17,7 @@
 4. **Trámites Notariales y Blindaje Legal:** Promesas de compraventa notariadas, minutas definitivas, liquidación de alcabalas y plusvalía municipal, levantamiento de gravámenes y protocolización de escrituras.
 
 ## Enlaces Principales
-- Inicio y Buscador: https://inmo-astudillo.com/#inicio
-- Catálogo de Propiedades: https://inmo-astudillo.com/#propiedades
-- Trámites Notariales y Tarifas: https://inmo-astudillo.com/#tramites
-- Ubicación y Contacto Directo: https://inmo-astudillo.com/#contacto
+- Inicio y Buscador: https://inmo-astudillo.com/
+- Catálogo de Propiedades: https://inmo-astudillo.com/propiedades
+- Trámites Notariales y Tarifas: https://inmo-astudillo.com/tramites
+- Ubicación y Contacto Directo: https://inmo-astudillo.com/contacto

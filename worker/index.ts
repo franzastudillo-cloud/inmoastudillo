@@ -262,13 +262,137 @@ async function foto(clave: string, env: Env) {
   });
 }
 
+declare const HTMLRewriter: any;
+
+const META_PAGINAS: Record<string, { title: string; description: string; canonical: string; robots?: string }> = {
+  '/': {
+    title: 'Inmo Astudillo | Inmobiliaria en Pastaza, Ventas de Terrenos en Puyo & Trámites Notariales Ecuador',
+    description: 'Inmobiliaria en Pastaza: ventas de terrenos en Puyo, casas y fincas con estudio de títulos. Asesoría en trámites notariales en Ecuador.',
+    canonical: 'https://inmo-astudillo.com/',
+  },
+  '/propiedades': {
+    title: 'Propiedades y Terrenos en Venta en Puyo, Pastaza | Inmo Astudillo',
+    description: 'Venta de terrenos, lotes urbanizados, casas y fincas en Puyo y la provincia de Pastaza con levantamiento planimétrico y títulos saneados.',
+    canonical: 'https://inmo-astudillo.com/propiedades',
+  },
+  '/tramites': {
+    title: 'Trámites Notariales e Inmobiliarios en Ecuador | Inmo Astudillo',
+    description: 'Asesoría en trámites notariales en Ecuador: promesas de compraventa, minutas, levantamiento de hipotecas, estudio de títulos, cálculo de alcabalas y plusvalía.',
+    canonical: 'https://inmo-astudillo.com/tramites',
+  },
+  '/contacto': {
+    title: 'Contacto y Ubicación en Puyo, Pastaza | Inmo Astudillo',
+    description: 'Visítanos en Calle Lucindo Ortega y 9 de Octubre, Puyo, Pastaza. Teléfono y WhatsApp directo +593 994773533. Corredor Cbr. Daniel Astudillo.',
+    canonical: 'https://inmo-astudillo.com/contacto',
+  },
+  '/admin': {
+    title: 'Panel de Administración | Inmo Astudillo',
+    description: 'Acceso privado de administración para gestión de propiedades de Inmo Astudillo.',
+    canonical: 'https://inmo-astudillo.com/admin',
+    robots: 'noindex, nofollow',
+  },
+};
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
     const metodo = request.method;
+
+    // 1. Redirecciones Canónicas Permanentes (SEO & Consistencia de Dominio)
+    const proto = request.headers.get('x-forwarded-proto') || url.protocol.replace(':', '');
+    if (proto === 'http') {
+      url.protocol = 'https:';
+      return Response.redirect(url.toString(), 301);
+    }
+
+    if (url.hostname.startsWith('www.')) {
+      url.hostname = url.hostname.replace(/^www\./, '');
+      return Response.redirect(url.toString(), 301);
+    }
+
+    if (pathname === '/index.html') {
+      url.pathname = '/';
+      return Response.redirect(url.toString(), 301);
+    }
+
+    if (pathname.length > 1 && pathname.endsWith('/')) {
+      url.pathname = pathname.slice(0, -1);
+      return Response.redirect(url.toString(), 301);
+    }
+
     try {
-      if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+      if (!pathname.startsWith('/api/')) {
+        const response = await env.ASSETS.fetch(request);
+        const contentType = response.headers.get('content-type') || '';
+
+        if (contentType.includes('text/html') && typeof HTMLRewriter !== 'undefined') {
+          const meta = META_PAGINAS[pathname] || META_PAGINAS['/'];
+          const rewriter = new HTMLRewriter()
+            .on('title', {
+              element(e: any) {
+                e.setInnerContent(meta.title);
+              },
+            })
+            .on('meta[name="description"]', {
+              element(e: any) {
+                e.setAttribute('content', meta.description);
+              },
+            })
+            .on('link[rel="canonical"]', {
+              element(e: any) {
+                e.setAttribute('href', meta.canonical);
+              },
+            })
+            .on('meta[property="og:title"]', {
+              element(e: any) {
+                e.setAttribute('content', meta.title);
+              },
+            })
+            .on('meta[property="og:description"]', {
+              element(e: any) {
+                e.setAttribute('content', meta.description);
+              },
+            })
+            .on('meta[property="og:url"]', {
+              element(e: any) {
+                e.setAttribute('content', meta.canonical);
+              },
+            })
+            .on('meta[name="twitter:title"]', {
+              element(e: any) {
+                e.setAttribute('content', meta.title);
+              },
+            })
+            .on('meta[name="twitter:description"]', {
+              element(e: any) {
+                e.setAttribute('content', meta.description);
+              },
+            });
+
+          if (meta.robots) {
+            rewriter.on('meta[name="robots"]', {
+              element(e: any) {
+                e.setAttribute('content', meta.robots);
+              },
+            });
+          }
+
+          const transformed = rewriter.transform(response);
+          const headers = new Headers(transformed.headers);
+          headers.set('X-Content-Type-Options', 'nosniff');
+          headers.set('X-Frame-Options', 'SAMEORIGIN');
+          headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+          headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+          return new Response(transformed.body, {
+            status: transformed.status,
+            statusText: transformed.statusText,
+            headers,
+          });
+        }
+
+        return response;
+      }
 
       if (metodo !== 'GET' && metodo !== 'HEAD') {
         const origen = request.headers.get('Origin');

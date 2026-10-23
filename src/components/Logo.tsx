@@ -134,8 +134,14 @@ export const Logo: React.FC<LogoProps> = ({ variant = 'full', className = '', on
   const isWhite = variant === 'white';
 
   return (
-    <div 
-      onClick={onClick} 
+    <a 
+      href="/"
+      onClick={(e) => {
+        if (onClick) {
+          e.preventDefault();
+          onClick();
+        }
+      }} 
       className={`inline-flex items-center gap-3.5 cursor-pointer group select-none ${className}`}
       title="InmoAstudillo - Donde los sueños se hacen realidad"
     >
@@ -161,6 +167,6 @@ export const Logo: React.FC<LogoProps> = ({ variant = 'full', className = '', on
           “Donde los sueños se hacen realidad”
         </span>
       </div>
-    </div>
+    </a>
   );
 };

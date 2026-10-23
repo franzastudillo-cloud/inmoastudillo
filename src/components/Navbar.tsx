@@ -23,11 +23,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navItems: { label: string; view: ViewType }[] = [
-    { label: 'Inicio', view: 'inicio' },
-    { label: 'Propiedades Seleccionadas', view: 'propiedades' },
-    { label: 'Trámites de Compraventa', view: 'tramites' },
-    { label: 'Contacto', view: 'contacto' },
+  const navItems: { label: string; view: ViewType; href: string }[] = [
+    { label: 'Inicio', view: 'inicio', href: '/' },
+    { label: 'Propiedades Seleccionadas', view: 'propiedades', href: '/propiedades' },
+    { label: 'Trámites de Compraventa', view: 'tramites', href: '/tramites' },
+    { label: 'Contacto', view: 'contacto', href: '/contacto' },
   ];
 
   return (
@@ -76,9 +76,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             {navItems.map((item) => {
               const isActive = currentView === item.view;
               return (
-                <button
+                <a
                   key={item.view}
-                  onClick={() => onNavigate(item.view)}
+                  href={item.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(item.view);
+                  }}
                   className={`px-4 py-2 text-sm font-semibold transition-all rounded-xl whitespace-nowrap cursor-pointer ${
                     isActive
                       ? 'bg-gradient-to-r from-emerald-700 to-teal-800 text-white shadow-md shadow-emerald-900/15'
@@ -86,7 +90,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }`}
                 >
                   {item.label}
-                </button>
+                </a>
               );
             })}
           </nav>
@@ -128,9 +132,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         {mobileMenuOpen && (
           <div className="xl:hidden bg-white border-b border-emerald-900/10 px-6 py-4 space-y-2 shadow-xl animate-in slide-in-from-top duration-200">
             {navItems.map((item) => (
-              <button
+              <a
                 key={item.view}
-                onClick={() => {
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
                   onNavigate(item.view);
                   setMobileMenuOpen(false);
                 }}
@@ -142,7 +148,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <span>{item.label}</span>
                 <span className="material-symbols-outlined text-[18px]">chevron_right</span>
-              </button>
+              </a>
             ))}
             <div className="pt-2 border-t border-slate-200 flex flex-col gap-2">
               <button
