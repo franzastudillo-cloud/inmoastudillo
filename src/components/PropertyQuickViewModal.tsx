@@ -47,6 +47,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
     terreno: 'Terreno / Lote',
     departamento: 'Departamento',
     quinta: 'Quinta Vacacional',
+    comercial: 'Local Comercial',
   };
 
   return (

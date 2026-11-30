@@ -9,7 +9,7 @@ const MAX_PUBLICACIONES = 20;
 const MIN_FOTOS = 3;
 const MAX_FOTOS = 10;
 const MAX_FOTO_BYTES = 1_500_000;
-const TIPOS = ['casa', 'terreno', 'departamento', 'quinta'];
+const TIPOS = ['casa', 'terreno', 'departamento', 'quinta', 'comercial', 'local'];
 const SESION_HORAS = 12;
 const enc = new TextEncoder();
 
@@ -78,7 +78,42 @@ function mapear(r: any) {
   };
 }
 
+async function asegurarEsquema(env: Env) {
+  try {
+    const row: any = await env.DB.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='propiedades'").first();
+    if (row && row.sql && !row.sql.includes('comercial')) {
+      await env.DB.batch([
+        env.DB.prepare("PRAGMA foreign_keys=OFF"),
+        env.DB.prepare("ALTER TABLE propiedades RENAME TO _propiedades_old"),
+        env.DB.prepare(`CREATE TABLE propiedades (
+          id TEXT PRIMARY KEY,
+          titulo TEXT NOT NULL,
+          tipo TEXT NOT NULL CHECK (tipo IN ('casa','terreno','departamento','quinta','comercial','local')),
+          precio INTEGER NOT NULL,
+          ubicacion TEXT NOT NULL,
+          descripcion TEXT NOT NULL DEFAULT '',
+          superficie REAL,
+          habitaciones INTEGER,
+          banos INTEGER,
+          parqueaderos INTEGER,
+          enlace_publicacion TEXT,
+          fotos TEXT NOT NULL,
+          creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+        )`),
+        env.DB.prepare("INSERT INTO propiedades SELECT * FROM _propiedades_old"),
+        env.DB.prepare("DROP TABLE _propiedades_old"),
+        env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_propiedades_creado ON propiedades(creado_en DESC)"),
+        env.DB.prepare("PRAGMA foreign_keys=ON")
+      ]);
+      console.log('Migración de esquema a comercial completada exitosamente.');
+    }
+  } catch (e) {
+    console.error('Error asegurando esquema:', e);
+  }
+}
+
 async function listar(env: Env) {
+  await asegurarEsquema(env);
   const { results } = await env.DB.prepare('SELECT * FROM propiedades ORDER BY creado_en DESC').all();
   return json(results.map(mapear));
 }
@@ -93,6 +128,7 @@ function enlaceValido(s: string) {
 }
 
 async function crear(request: Request, env: Env) {
+  await asegurarEsquema(env);
   const form = await request.formData();
   const texto = (k: string) => String(form.get(k) ?? '').trim();
   const numero = (k: string) => {
@@ -185,6 +221,7 @@ function leerCampos(form: FormData) {
 }
 
 async function editar(id: string, request: Request, env: Env) {
+  await asegurarEsquema(env);
   const fila: any = await env.DB.prepare('SELECT fotos FROM propiedades WHERE id = ?').bind(id).first();
   if (!fila) return json({ error: 'No existe esa publicación' }, 404);
   const actuales: string[] = JSON.parse(fila.fotos || '[]');

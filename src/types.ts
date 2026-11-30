@@ -1,9 +1,9 @@
-export type CategoryType = 'all' | 'casa' | 'terreno' | 'departamento' | 'quinta';
+export type CategoryType = 'all' | 'casa' | 'terreno' | 'departamento' | 'quinta' | 'comercial';
 
 export interface Property {
   id: string;
   titulo: string;
-  tipo: 'casa' | 'terreno' | 'departamento' | 'quinta';
+  tipo: 'casa' | 'terreno' | 'departamento' | 'quinta' | 'comercial';
   precio: number;
   ubicacion: string;
   descripcion: string;

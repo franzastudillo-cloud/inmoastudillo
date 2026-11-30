@@ -31,6 +31,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
     terreno: 'Terreno / Lote',
     departamento: 'Departamento',
     quinta: 'Quinta Vacacional',
+    comercial: 'Local Comercial',
   };
 
   return (

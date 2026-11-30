@@ -29,7 +29,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [searchBudget, setSearchBudget] = useState('Hasta $800,000 USD');
 
   // Featured Portfolio Category Filter in Home
-  const [homeCategory, setHomeCategory] = useState<'all' | 'residential' | 'land'>('all');
+  const [homeCategory, setHomeCategory] = useState<'all' | 'residential' | 'land' | 'commercial'>('all');
   const [quickAddress, setQuickAddress] = useState('');
 
   // Background video deferral for instant LCP and mobile data saving
@@ -54,6 +54,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const filteredFeatured = properties.filter((p) => {
     if (homeCategory === 'all') return true;
     if (homeCategory === 'residential') return p.tipo === 'casa' || p.tipo === 'departamento' || p.tipo === 'quinta';
+    if (homeCategory === 'commercial') return p.tipo === 'comercial';
     if (homeCategory === 'land') return p.tipo === 'terreno';
     return true;
   });

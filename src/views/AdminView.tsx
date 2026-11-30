@@ -37,7 +37,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBackToHome }) => {
 
   // Form fields state
   const [titulo, setTitulo] = useState('');
-  const [tipo, setTipo] = useState<'casa' | 'terreno' | 'departamento' | 'quinta'>('casa');
+  const [tipo, setTipo] = useState<'casa' | 'terreno' | 'departamento' | 'quinta' | 'comercial'>('casa');
   const [precio, setPrecio] = useState('');
   const [ubicacion, setUbicacion] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -612,6 +612,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBackToHome }) => {
                     <option value="terreno">Terreno</option>
                     <option value="departamento">Departamento</option>
                     <option value="quinta">Quinta</option>
+                    <option value="comercial">Local Comercial</option>
                   </select>
                 </div>
               </div>
@@ -838,7 +839,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBackToHome }) => {
                           </div>
                         )}
                         <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-black/70 text-amber-300 text-[10px] font-black uppercase">
-                          {p.tipo}
+                          {p.tipo === 'comercial' ? 'Local Comercial' : p.tipo}
                         </span>
                         <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-emerald-950/95 text-amber-300 text-xs font-black">
                           {precioFmt}

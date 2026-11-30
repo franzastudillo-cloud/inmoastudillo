@@ -21,7 +21,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   // Filters & Ordering
-  const [filtroTipo, setFiltroTipo] = useState<'all' | 'casa' | 'terreno' | 'departamento' | 'quinta'>('all');
+  const [filtroTipo, setFiltroTipo] = useState<'all' | 'casa' | 'terreno' | 'departamento' | 'quinta' | 'comercial'>('all');
   const [orden, setOrden] = useState<'recientes' | 'precio_menor' | 'precio_mayor'>('recientes');
 
   // Selected for full detail modal
@@ -63,12 +63,13 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
     return resultado;
   }, [propiedades, filtroTipo, orden]);
 
-  const tiposFiltro: { label: string; valor: 'all' | 'casa' | 'terreno' | 'departamento' | 'quinta' }[] = [
+  const tiposFiltro: { label: string; valor: 'all' | 'casa' | 'terreno' | 'departamento' | 'quinta' | 'comercial' }[] = [
     { label: 'Todos', valor: 'all' },
     { label: 'Casas', valor: 'casa' },
     { label: 'Terrenos', valor: 'terreno' },
     { label: 'Departamentos', valor: 'departamento' },
     { label: 'Quintas', valor: 'quinta' },
+    { label: 'Locales Comerciales', valor: 'comercial' },
   ];
 
   return (
@@ -86,7 +87,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
             Propiedades Seleccionadas en Puyo
           </h1>
           <p className="text-sm sm:text-base text-emerald-100/90 mt-3 max-w-2xl leading-relaxed">
-            Casas, terrenos, departamentos y quintas verificadas con rigor jurídico, avalúo comercial exacto y titulación notarial en Pastaza y la Amazonía ecuatoriana.
+            Casas, terrenos, locales comerciales, departamentos y quintas verificadas con rigor jurídico, avalúo comercial exacto y titulación notarial en Pastaza y la Amazonía ecuatoriana.
           </p>
         </div>
       </section>
@@ -196,7 +197,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               Pronto publicaremos nuevas propiedades. Escríbenos por WhatsApp
             </h3>
             <p className="text-xs text-slate-600 mt-2 leading-relaxed max-w-md mx-auto">
-              Si estás buscando un inmueble específico en Puyo o Pastaza (casa, lote, departamento o quinta), contáctanos directamente para ayudarte a encontrarlo antes de su publicación general.
+              Si estás buscando un inmueble específico en Puyo o Pastaza (casa, lote, local comercial, departamento o quinta), contáctanos directamente para ayudarte a encontrarlo antes de su publicación general.
             </p>
             <a
               href="https://wa.me/593994773533?text=Hola%20Inmo%20Astudillo,%20deseo%20consultar%20propiedades%20en%20Puyo"

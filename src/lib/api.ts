@@ -1,7 +1,7 @@
 export type Propiedad = {
   id: string;
   titulo: string;
-  tipo: 'casa' | 'terreno' | 'departamento' | 'quinta';
+  tipo: 'casa' | 'terreno' | 'departamento' | 'quinta' | 'comercial';
   precio: number;
   ubicacion: string;
   descripcion: string;
