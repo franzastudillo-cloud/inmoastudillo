@@ -56,9 +56,9 @@ export const ValuationModal: React.FC<ValuationModalProps> = ({ isOpen, onClose 
                 <span className="material-symbols-outlined text-[24px]">calculate</span>
               </div>
               <div>
-                <h3 className="text-xl font-bold text-[#004215]">Avalúo Comercial Gratuito</h3>
+                <h3 className="text-xl font-bold text-[#004215]">¿Cuánto vale su propiedad hoy?</h3>
                 <p className="text-xs text-[#41493f]">
-                  Estudio de mercado con datos reales de cierre y rigor pericial
+                  Pida su avalúo gratuito y venda con asesoría de principio a fin
                 </p>
               </div>
             </div>
@@ -71,7 +71,7 @@ export const ValuationModal: React.FC<ValuationModalProps> = ({ isOpen, onClose 
                 <span className="text-[10px] font-bold text-[#326b00] block">✓ Sin exclusividad</span>
               </div>
               <div className="bg-[#f8faf7] p-2 rounded-lg border border-[#e1e3e0]">
-                <span className="text-[10px] font-bold text-[#326b00] block">✓ Entrega en 24h</span>
+                <span className="text-[10px] font-bold text-[#326b00] block">✓ Asesoría para vender</span>
               </div>
             </div>
 

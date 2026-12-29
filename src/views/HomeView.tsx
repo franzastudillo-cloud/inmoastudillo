@@ -436,7 +436,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   Avalúa tu Propiedad
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Valoración algorítmica y pericial basada en ventas comparables recientes. Conoce el valor real competitivo en 24 horas.
+                  Valoración algorítmica y pericial basada en ventas comparables recientes. Descubre cuánto vale tu propiedad hoy, gratis.
                 </p>
               </div>
               <button
@@ -714,10 +714,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
               Para Propietarios
             </span>
             <h3 className="text-2xl md:text-3xl font-extrabold mt-4 tracking-tight leading-snug">
-              ¿Quieres vender o avaluar tu propiedad al mejor valor de mercado?
+              ¿Quieres vender? Descubre cuánto vale tu propiedad hoy
             </h3>
             <p className="text-xs md:text-sm text-emerald-100/90 mt-2 leading-relaxed">
-              Nuestros peritos realizan un estudio comparativo exhaustivo con datos reales de cierre.
+              Pide tu avalúo gratuito y vende con asesoría de principio a fin: precio, publicación y trámites.
             </p>
 
             <form
@@ -763,7 +763,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[16px] text-amber-300">check_circle</span>
-                Entrega pericial en 24 horas
+                Te acompañamos hasta la escritura
               </span>
             </div>
           </div>
