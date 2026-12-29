@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Propiedad, listarPropiedades } from '../lib/api';
 import { PropertyCard } from '../components/PropertyCard';
-import { PropertyQuickViewModal } from '../components/PropertyQuickViewModal';
 import { CategoryType, ViewType } from '../types';
 import { FiltrosBusqueda, filtrarPropiedades, filtrosAQuery, filtrosDesdeQuery } from '../lib/filtros';
 
 interface PortfolioViewProps {
   onNavigate?: (view: ViewType) => void;
+  onOpenProperty: (propiedad: Propiedad) => void;
   onOpenAppointmentModal?: () => void;
   isAdmin?: boolean;
   onDeleteProperty?: (propiedad: Propiedad) => void;
@@ -14,6 +14,7 @@ interface PortfolioViewProps {
 
 export const PortfolioView: React.FC<PortfolioViewProps> = ({
   onNavigate,
+  onOpenProperty,
   isAdmin = false,
   onDeleteProperty,
 }) => {
@@ -30,9 +31,6 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   const hayBusqueda = Boolean(filtros.operacion || filtros.lugar || filtros.max);
   const quitarBusqueda = () => cambiarFiltros({ operacion: null, tipo: 'all', lugar: '', max: null });
   const [orden, setOrden] = useState<'recientes' | 'precio_menor' | 'precio_mayor'>('recientes');
-
-  // Selected for full detail modal
-  const [propiedadSeleccionada, setPropiedadSeleccionada] = useState<Propiedad | null>(null);
 
   const cargar = async () => {
     setCargando(true);
@@ -243,7 +241,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               <PropertyCard
                 key={propiedad.id}
                 property={propiedad}
-                onQuickView={(p) => setPropiedadSeleccionada(p)}
+                onOpen={onOpenProperty}
                 onDeleteProperty={isAdmin ? onDeleteProperty : undefined}
               />
             ))}
@@ -251,13 +249,6 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
         )}
       </main>
 
-      {/* Property Detail Modal */}
-      {propiedadSeleccionada && (
-        <PropertyQuickViewModal
-          property={propiedadSeleccionada}
-          onClose={() => setPropiedadSeleccionada(null)}
-        />
-      )}
     </div>
   );
 };

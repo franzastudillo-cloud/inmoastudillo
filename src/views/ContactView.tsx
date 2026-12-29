@@ -105,8 +105,7 @@ export const ContactView: React.FC = () => {
                   </div>
                   <div>
                     <span className="font-bold text-[#191c1b] block">Horario de Atención</span>
-                    <span>Lunes a Viernes: 08:30 - 19:00</span>
-                    <span className="block text-[11px] text-[#717a6e]">Sábados: 09:00 - 14:00 (Previa cita)</span>
+                    <span>Lunes a Sábado: 08:30 - 18:30</span>
                   </div>
                 </div>
               </div>

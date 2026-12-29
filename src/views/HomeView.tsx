@@ -5,7 +5,7 @@ import { FiltrosBusqueda, Operacion } from '../lib/filtros';
 import securityPortraitImg from '../assets/images/regenerated_image_1790984978475.webp';
 
 interface HomeViewProps {
-  onQuickView: (property: Property) => void;
+  onOpenProperty: (property: Property) => void;
   onScheduleVisit: (property: Property) => void;
   onNavigate: (view: ViewType) => void;
   onSearch: (filtros: FiltrosBusqueda) => void;
@@ -16,7 +16,7 @@ interface HomeViewProps {
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
-  onQuickView,
+  onOpenProperty,
   onScheduleVisit,
   onNavigate,
   onSearch,
@@ -315,7 +315,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   key={property.id}
                   property={property}
                   rankBadge={`#${idx + 1} Mayor Valor`}
-                  onQuickView={onQuickView}
+                  onOpen={onOpenProperty}
                   onScheduleVisit={onScheduleVisit}
                   onDeleteProperty={isAdmin ? onDeleteProperty : undefined}
                 />

@@ -2,6 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { ViewType, Property } from './types';
 import { listarPropiedades } from './lib/api';
 import { FiltrosBusqueda, filtrosAQuery } from './lib/filtros';
+import { idDesdeRuta, metaPropiedad, rutaPropiedad } from './lib/paginaPropiedad';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
@@ -13,9 +14,7 @@ const ConveyancingView = lazy(() => import('./views/ConveyancingView').then((m) 
 const ContactView = lazy(() => import('./views/ContactView').then((m) => ({ default: m.ContactView })));
 const AdminView = lazy(() => import('./views/AdminView').then((m) => ({ default: m.AdminView })));
 
-const PropertyQuickViewModal = lazy(() =>
-  import('./components/PropertyQuickViewModal').then((m) => ({ default: m.PropertyQuickViewModal }))
-);
+const PropertyView = lazy(() => import('./views/PropertyView').then((m) => ({ default: m.PropertyView })));
 const AppointmentModal = lazy(() =>
   import('./components/AppointmentModal').then((m) => ({ default: m.AppointmentModal }))
 );
@@ -66,6 +65,7 @@ function getViewFromLocation(): ViewType {
   if (['propiedades', 'tramites', 'contacto', 'admin'].includes(path)) {
     return path as ViewType;
   }
+  if (path.startsWith('propiedades/')) return 'propiedades';
 
   // 2. Revisar hash como respaldo compatible (ej: #propiedades, #tramites, #admin)
   if (window.location.hash) {
@@ -79,17 +79,28 @@ function getViewFromLocation(): ViewType {
   return 'inicio';
 }
 
+function leerRutaDetalle(): string | null {
+  const { pathname } = window.location;
+  return pathname.startsWith('/propiedades/') ? pathname : null;
+}
+
 export default function App() {
   // Navigation state sincronizado con pathname y hash
   const [currentView, setCurrentView] = useState<ViewType>(getViewFromLocation);
+  // Ruta /propiedades/... abierta, o null si no es la página de una propiedad
+  const [rutaDetalle, setRutaDetalle] = useState<string | null>(leerRutaDetalle);
 
   // Real properties from Cloudflare D1 Backend (no sample data, no localStorage)
   const [properties, setProperties] = useState<Property[]>([]);
+  const [propiedadesListas, setPropiedadesListas] = useState(false);
+  const idDetalle = rutaDetalle ? idDesdeRuta(rutaDetalle) : null;
+  const propiedadAbierta = (idDetalle && properties.find((p) => p.id.startsWith(idDetalle))) || null;
 
   // Sincronizar navegacion hacia adelante / atras con history API y hash
   useEffect(() => {
     const syncLocation = () => {
       setCurrentView(getViewFromLocation());
+      setRutaDetalle(leerRutaDetalle());
     };
 
     window.addEventListener('popstate', syncLocation);
@@ -102,7 +113,11 @@ export default function App() {
 
   // Actualizador dinamico de metaetiquetas SEO y canónicas por vista
   useEffect(() => {
-    const meta = VIEW_METADATA[currentView] || VIEW_METADATA.inicio;
+    // Mientras carga una propiedad se conservan las etiquetas que envió el servidor
+    if (rutaDetalle && !propiedadAbierta) return;
+    const meta: { title: string; description: string; canonical: string; robots?: string } = propiedadAbierta
+      ? metaPropiedad(propiedadAbierta)
+      : VIEW_METADATA[currentView] || VIEW_METADATA.inicio;
     document.title = meta.title;
 
     const setMeta = (selector: string, attr: string, value: string) => {
@@ -136,7 +151,7 @@ export default function App() {
       'content',
       meta.robots || 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
     );
-  }, [currentView]);
+  }, [currentView, rutaDetalle, propiedadAbierta]);
 
   // Fetch live properties from Cloudflare D1 backend
   useEffect(() => {
@@ -146,11 +161,11 @@ export default function App() {
       })
       .catch((e) => {
         console.warn('API /api/propiedades no disponible en previsualización local:', e);
-      });
+      })
+      .finally(() => setPropiedadesListas(true));
   }, [currentView]);
 
   // Modals state
-  const [quickViewProperty, setQuickViewProperty] = useState<Property | null>(null);
   const [appointmentProperty, setAppointmentProperty] = useState<Property | null>(null);
   const [isAppointmentOpen, setIsAppointmentOpen] = useState(false);
   const [isValuationOpen, setIsValuationOpen] = useState(false);
@@ -177,6 +192,7 @@ export default function App() {
 
   const handleNavigate = (view: ViewType) => {
     setCurrentView(view);
+    setRutaDetalle(null);
     const targetPath = view === 'inicio' ? '/' : `/${view}`;
     if (window.location.pathname !== targetPath) {
       window.history.pushState({ view }, '', targetPath);
@@ -187,11 +203,16 @@ export default function App() {
   const handleSearch = (filtros: FiltrosBusqueda) => {
     window.history.pushState({ view: 'propiedades' }, '', `/propiedades${filtrosAQuery(filtros)}`);
     setCurrentView('propiedades');
+    setRutaDetalle(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenQuickView = (property: Property) => {
-    setQuickViewProperty(property);
+  const handleOpenProperty = (property: Property) => {
+    const ruta = rutaPropiedad(property);
+    window.history.pushState({ view: 'propiedades' }, '', ruta);
+    setCurrentView('propiedades');
+    setRutaDetalle(ruta);
+    window.scrollTo({ top: 0 });
   };
 
   const handleScheduleVisit = (property: Property) => {
@@ -222,7 +243,7 @@ export default function App() {
         {currentView === 'inicio' && (
           <HomeView
             properties={properties}
-            onQuickView={handleOpenQuickView}
+            onOpenProperty={handleOpenProperty}
             onScheduleVisit={handleScheduleVisit}
             onNavigate={handleNavigate}
             onSearch={handleSearch}
@@ -231,8 +252,18 @@ export default function App() {
         )}
 
         <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center"><div className="w-8 h-8 border-3 border-emerald-800 border-t-transparent rounded-full animate-spin" /></div>}>
-          {currentView === 'propiedades' && (
+          {currentView === 'propiedades' && rutaDetalle && (
+            <PropertyView
+              key={rutaDetalle}
+              property={propiedadAbierta}
+              cargando={!propiedadesListas}
+              onVerTodas={() => handleNavigate('propiedades')}
+            />
+          )}
+
+          {currentView === 'propiedades' && !rutaDetalle && (
             <PortfolioView
+              onOpenProperty={handleOpenProperty}
               onNavigate={handleNavigate}
               onOpenAppointmentModal={handleOpenGeneralAppointment}
             />
@@ -256,15 +287,6 @@ export default function App() {
 
       {/* Global Modals loaded on demand via Suspense */}
       <Suspense fallback={null}>
-        {/* Global Property Detail Modal */}
-        {quickViewProperty && (
-          <PropertyQuickViewModal
-            property={quickViewProperty}
-            onClose={() => setQuickViewProperty(null)}
-            onScheduleVisit={handleScheduleVisit}
-          />
-        )}
-
         {/* Global Visit & Valuation Schedule Modal */}
         {isAppointmentOpen && (
           <AppointmentModal

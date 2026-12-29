@@ -1,3 +1,6 @@
+import { SITIO, idDesdeRuta, metaPropiedad, rutaPropiedad } from '../src/lib/paginaPropiedad';
+import { htmlPropiedad, jsonLdPropiedad, sitemapXml } from './propiedadHtml';
+
 type Env = {
   DB: any;
   FOTOS: any;
@@ -17,7 +20,7 @@ const enc = new TextEncoder();
 function json(data: unknown, status = 200, extra: Record<string, string> = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...extra },
   });
 }
 
@@ -305,7 +308,9 @@ async function foto(clave: string, env: Env) {
 
 declare const HTMLRewriter: any;
 
-const META_PAGINAS: Record<string, { title: string; description: string; canonical: string; robots?: string }> = {
+type Meta = { title: string; description: string; canonical: string; robots?: string; imagen?: string };
+
+const META_PAGINAS: Record<string, Meta> = {
   '/': {
     title: 'Inmo Astudillo | Inmobiliaria en Pastaza, Ventas de Terrenos en Puyo & Trámites Notariales Ecuador',
     description: 'Inmobiliaria en Pastaza: ventas de terrenos en Puyo, casas y fincas con estudio de títulos. Asesoría en trámites notariales en Ecuador.',
@@ -364,11 +369,35 @@ export default {
 
     try {
       if (!pathname.startsWith('/api/')) {
-        const response = await env.ASSETS.fetch(request);
+        if (pathname === '/sitemap.xml') {
+          const { results } = await env.DB.prepare('SELECT id, titulo FROM propiedades ORDER BY creado_en DESC').all();
+          return new Response(sitemapXml(results), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
+        }
+
+        // Página de una propiedad: se rellena en el servidor para Google y las vistas previas
+        const esDetalle = pathname.startsWith('/propiedades/');
+        let propiedad: ReturnType<typeof mapear> | null = null;
+        if (esDetalle) {
+          const id = idDesdeRuta(pathname);
+          const fila = id && await env.DB.prepare('SELECT * FROM propiedades WHERE id LIKE ?').bind(`${id}%`).first();
+          if (fila) {
+            propiedad = mapear(fila);
+            const ruta = rutaPropiedad(propiedad);
+            if (ruta !== pathname) return Response.redirect(`${url.origin}${ruta}`, 301);
+          }
+        }
+
+        // Sin cabeceras condicionales: la propiedad puede cambiar aunque index.html sea el mismo
+        const response = await env.ASSETS.fetch(esDetalle ? new Request(`${url.origin}/`) : request);
         const contentType = response.headers.get('content-type') || '';
 
         if (contentType.includes('text/html') && typeof HTMLRewriter !== 'undefined') {
-          const meta = META_PAGINAS[pathname] || META_PAGINAS['/'];
+          const meta: Meta = propiedad
+            ? { ...metaPropiedad(propiedad), imagen: propiedad.fotos[0] }
+            : esDetalle
+              ? { title: 'Propiedad no disponible | Inmo Astudillo', description: 'Esta propiedad ya no está publicada.', canonical: `${SITIO}/propiedades`, robots: 'noindex' }
+              : META_PAGINAS[pathname] || META_PAGINAS['/'];
+          const imagen = SITIO + (meta.imagen || '/og-image.jpg');
           const rewriter = new HTMLRewriter()
             .on('title', {
               element(e: any) {
@@ -383,6 +412,16 @@ export default {
             .on('link[rel="canonical"]', {
               element(e: any) {
                 e.setAttribute('href', meta.canonical);
+              },
+            })
+            .on('link[rel="alternate"][hreflang]', {
+              element(e: any) {
+                e.setAttribute('href', meta.canonical);
+              },
+            })
+            .on('meta[property="og:image"], meta[name="twitter:image"]', {
+              element(e: any) {
+                e.setAttribute('content', imagen);
               },
             })
             .on('meta[property="og:title"]', {
@@ -419,15 +458,35 @@ export default {
             });
           }
 
+          if (propiedad) {
+            const p = propiedad;
+            rewriter
+              .on('meta[property="og:image:alt"]', {
+                element(e: any) {
+                  e.setAttribute('content', p.titulo);
+                },
+              })
+              .on('head', {
+                element(e: any) {
+                  e.append(jsonLdPropiedad(p), { html: true });
+                },
+              })
+              .on('div#root', {
+                element(e: any) {
+                  e.setInnerContent(htmlPropiedad(p), { html: true });
+                },
+              });
+          }
+
           const transformed = rewriter.transform(response);
           const headers = new Headers(transformed.headers);
           headers.set('X-Content-Type-Options', 'nosniff');
           headers.set('X-Frame-Options', 'SAMEORIGIN');
           headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
           headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+          if (esDetalle) headers.delete('ETag');
           return new Response(transformed.body, {
-            status: transformed.status,
-            statusText: transformed.statusText,
+            status: esDetalle && !propiedad ? 404 : transformed.status,
             headers,
           });
         }
@@ -461,7 +520,7 @@ export default {
       }
 
       const f = pathname.match(/^\/api\/fotos\/([a-f0-9-]{36}\.(?:webp|jpg|png))$/);
-      if (f && metodo === 'GET') return await foto(f[1], env);
+      if (f && (metodo === 'GET' || metodo === 'HEAD')) return await foto(f[1], env);
 
       return json({ error: 'No encontrado' }, 404);
     } catch (e) {

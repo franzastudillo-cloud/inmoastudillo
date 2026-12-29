@@ -1,32 +1,61 @@
 import React, { useState } from 'react';
 import { Property } from '../types';
+import { SITIO, TIPO_LABEL, esAlquiler, formatoPrecio, rutaPropiedad } from '../lib/paginaPropiedad';
 
-interface PropertyQuickViewModalProps {
+interface PropertyViewProps {
   property: Property | null;
-  onClose: () => void;
-  onScheduleVisit?: (property: Property) => void;
+  cargando: boolean;
+  onVerTodas: () => void;
 }
 
-export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
-  property,
-  onClose,
-  onScheduleVisit,
-}) => {
+export const PropertyView: React.FC<PropertyViewProps> = ({ property, cargando, onVerTodas }) => {
+  const [copiado, setCopiado] = useState(false);
   const [currentPhotoIdx, setCurrentPhotoIdx] = useState(0);
 
-  if (!property) return null;
+  const enlaceTodas = (
+    <a
+      href="/propiedades"
+      onClick={(e) => { e.preventDefault(); onVerTodas(); }}
+      className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:underline"
+    >
+      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+      <span>Ver todas las propiedades</span>
+    </a>
+  );
 
-  const precioFmt = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(property.precio) + ' USD';
+  if (!property) {
+    return (
+      <div className="max-w-4xl mx-auto px-6 py-20 min-h-[50vh] text-center space-y-4">
+        <h1 className="text-xl font-black text-slate-900">
+          {cargando ? 'Cargando propiedad...' : 'Esta propiedad ya no está disponible'}
+        </h1>
+        {!cargando && enlaceTodas}
+      </div>
+    );
+  }
+
+  const precioFmt = formatoPrecio(property.precio);
+  const enlace = SITIO + rutaPropiedad(property);
+
+  const compartir = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: property.titulo, url: enlace });
+      } else {
+        await navigator.clipboard.writeText(enlace);
+        setCopiado(true);
+        setTimeout(() => setCopiado(false), 2500);
+      }
+    } catch {
+      // El usuario cerró la ventana de compartir
+    }
+  };
 
   const fotos = property.fotos && property.fotos.length > 0 ? property.fotos : [];
   const currentPhoto = fotos[currentPhotoIdx] || '';
 
   const waText = encodeURIComponent(
-    `Hola Cbr. Daniel Astudillo, me interesa consultar por la propiedad: ${property.titulo} (${precioFmt}) en ${property.ubicacion}.`
+    `Hola Cbr. Daniel Astudillo, me interesa consultar por la propiedad: ${property.titulo} (${precioFmt}) en ${property.ubicacion}.\n${enlace}`
   );
   const waUrl = `https://wa.me/593994773533?text=${waText}`;
 
@@ -42,32 +71,10 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
     }
   };
 
-  const tipoLabel: Record<string, string> = {
-    casa: 'Casa Residencial',
-    terreno: 'Terreno / Lote',
-    departamento: 'Departamento',
-    quinta: 'Quinta Vacacional',
-    comercial: 'Local Comercial',
-  };
-
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl relative border border-slate-200 text-slate-900 my-6"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105 cursor-pointer backdrop-blur-md"
-          aria-label="Cerrar ventana"
-        >
-          <span className="material-symbols-outlined text-[22px]">close</span>
-        </button>
-
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-5">
+      {enlaceTodas}
+      <article className="bg-white rounded-3xl overflow-hidden shadow-xl border border-slate-200 text-slate-900">
         {/* Gallery / Enlarged Photo Carousel */}
         <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[460px] bg-slate-950 overflow-hidden select-none">
           {currentPhoto ? (
@@ -112,7 +119,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
           {/* Over-photo Tag and Price */}
           <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2">
             <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-800 text-amber-300 border border-emerald-500/40 backdrop-blur-md shadow-md">
-              {tipoLabel[property.tipo] || property.tipo}
+              {TIPO_LABEL[property.tipo] || property.tipo}
             </span>
           </div>
         </div>
@@ -140,9 +147,9 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
           {/* Header & Price */}
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-slate-100 pb-5">
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
                 {property.titulo}
-              </h2>
+              </h1>
               <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 mt-2">
                 <span className="material-symbols-outlined text-[18px] text-emerald-700">location_on</span>
                 <span>{property.ubicacion}</span>
@@ -150,7 +157,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
             </div>
 
             <div className="bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-2xl shrink-0">
-              <span className="text-[10px] uppercase font-bold text-emerald-800 block">Precio de Venta</span>
+              <span className="text-[10px] uppercase font-bold text-emerald-800 block">{esAlquiler(property) ? 'Precio de Alquiler' : 'Precio de Venta'}</span>
               <span className="text-2xl font-black text-emerald-950">{precioFmt}</span>
             </div>
           </div>
@@ -201,9 +208,9 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
           {/* Description */}
           {property.descripcion && (
             <div>
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-2">
+              <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-2">
                 Descripción de la Propiedad
-              </h3>
+              </h2>
               <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50/60 p-4 rounded-2xl border border-slate-100">
                 {property.descripcion}
               </p>
@@ -223,6 +230,15 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
               <span>Consultar por WhatsApp</span>
             </a>
 
+            <button
+              type="button"
+              onClick={compartir}
+              className="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>
+              <span aria-live="polite">{copiado ? 'Enlace copiado' : 'Compartir'}</span>
+            </button>
+
             {/* Optional: Ver publicación en Facebook/Instagram only if link exists */}
             {property.enlacePublicacion && (
               <a
@@ -237,7 +253,7 @@ export const PropertyQuickViewModal: React.FC<PropertyQuickViewModalProps> = ({
             )}
           </div>
         </div>
-      </div>
+      </article>
     </div>
   );
 };

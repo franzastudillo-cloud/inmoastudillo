@@ -1,4 +1,5 @@
 import { CategoryType, Propiedad } from '../types';
+import { esAlquiler, normalizar } from './paginaPropiedad';
 
 export type Operacion = 'comprar' | 'alquilar';
 
@@ -13,12 +14,6 @@ const TIPOS: CategoryType[] = ['casa', 'terreno', 'departamento', 'quinta', 'com
 
 // Palabras que no distinguen una propiedad de otra
 const PALABRAS_IGNORADAS = ['ecuador', 'pastaza', 'provincia', 'de', 'del', 'la', 'las', 'el', 'los', 'en', 'y'];
-
-const normalizar = (s: string) =>
-  s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-// La base de datos no guarda si es venta o alquiler: se deduce del título.
-export const esAlquiler = (p: Propiedad) => /\b(alquiler|alquila|alquilo|arriendo|arrienda|renta)\b/.test(normalizar(p.titulo));
 
 export function filtrarPropiedades(propiedades: Propiedad[], f: FiltrosBusqueda): Propiedad[] {
   const palabras = normalizar(f.lugar)

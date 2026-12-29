@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Property } from '../types';
+import { TIPO_LABEL, formatoPrecio, rutaPropiedad } from '../lib/paginaPropiedad';
 
 interface PropertyCardProps {
   property: Property;
-  onQuickView: (property: Property) => void;
+  onOpen: (property: Property) => void;
   onScheduleVisit?: (property: Property) => void;
   onDeleteProperty?: (property: Property) => void;
   rankBadge?: string;
@@ -11,33 +12,20 @@ interface PropertyCardProps {
 
 export const PropertyCard: React.FC<PropertyCardProps> = ({
   property,
-  onQuickView,
+  onOpen,
   onScheduleVisit,
   onDeleteProperty,
   rankBadge,
 }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
 
-  const precioFormateado = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(property.precio) + ' USD';
+  const precioFormateado = formatoPrecio(property.precio);
 
   const portada = property.fotos && property.fotos.length > 0 ? property.fotos[0] : '';
 
-  const tipoLabel: Record<string, string> = {
-    casa: 'Casa Residencial',
-    terreno: 'Terreno / Lote',
-    departamento: 'Departamento',
-    quinta: 'Quinta Vacacional',
-    comercial: 'Local Comercial',
-  };
-
   return (
     <article
-      onClick={() => onQuickView(property)}
-      className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer text-left"
+      className="group relative flex flex-col bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer text-left"
     >
       {/* Cover Image in 4:3 ratio with lazy loading and subtle hover zoom */}
       <div className="relative w-full aspect-[4/3] overflow-hidden bg-slate-900">
@@ -72,7 +60,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
         {/* Type Badge */}
         <div className={`absolute ${rankBadge ? 'top-10' : 'top-3'} left-3 z-10`}>
           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-800/90 text-amber-300 border border-emerald-500/30 backdrop-blur-xs shadow-sm">
-            {tipoLabel[property.tipo] || property.tipo}
+            {TIPO_LABEL[property.tipo] || property.tipo}
           </span>
         </div>
 
@@ -115,7 +103,18 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
         <div>
           <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-emerald-800 transition-colors line-clamp-2 leading-snug">
-            {property.titulo}
+            {/* El enlace cubre toda la tarjeta */}
+            <a
+              href={rutaPropiedad(property)}
+              onClick={(e) => {
+                if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                e.preventDefault();
+                onOpen(property);
+              }}
+              className="after:absolute after:inset-0 after:z-10"
+            >
+              {property.titulo}
+            </a>
           </h3>
 
           <div className="flex items-center gap-1 text-xs text-slate-500 mt-1.5">

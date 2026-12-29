@@ -176,7 +176,7 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
             <div className="flex items-center gap-2.5">
               <span className="material-symbols-outlined text-[18px] text-amber-600 shrink-0">schedule</span>
-              <span>L - V: 09:00 - 20:00 · S: 10:00 - 14:00</span>
+              <span>Lun - Sáb: 08:30 - 18:30</span>
             </div>
           </div>
         </div>

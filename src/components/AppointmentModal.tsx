@@ -131,7 +131,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                 >
                   <option>Mañanas (09:00 - 12:30)</option>
                   <option>Tardes (14:30 - 17:30)</option>
-                  <option>Fines de semana (Previa cita coordinada)</option>
+                  <option>Sábados (08:30 - 18:30)</option>
                 </select>
               </div>
 
