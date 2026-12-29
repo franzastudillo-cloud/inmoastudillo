@@ -391,6 +391,12 @@ export default {
         const response = await env.ASSETS.fetch(esDetalle ? new Request(`${url.origin}/`) : request);
         const contentType = response.headers.get('content-type') || '';
 
+        // Un archivo que falta (p. ej. a mitad de una publicación) no debe responder la portada:
+        // el navegador la guardaría un año como si fuera el archivo y la página saldría en blanco.
+        if (pathname.startsWith('/assets/') && contentType.includes('text/html')) {
+          return new Response('No encontrado', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+        }
+
         if (contentType.includes('text/html') && typeof HTMLRewriter !== 'undefined') {
           const meta: Meta = propiedad
             ? { ...metaPropiedad(propiedad), imagen: propiedad.fotos[0] }
