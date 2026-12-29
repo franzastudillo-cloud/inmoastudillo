@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Property } from '../types';
+import { AvisoWhatsApp } from './AvisoWhatsApp';
 
 interface AppointmentModalProps {
   isOpen: boolean;
@@ -16,7 +17,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [timeSlot, setTimeSlot] = useState('Mañanas (09:00 - 12:30)');
-  const [submitted, setSubmitted] = useState(false);
+  const [enlaceWhatsApp, setEnlaceWhatsApp] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedProperty) {
@@ -31,8 +32,6 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-
     const text = encodeURIComponent(
       `*Nueva Solicitud de Cita - Inmo Astudillo*\n\n` +
       `👤 *Cliente:* ${fullName}\n` +
@@ -41,12 +40,9 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
       `⏰ *Preferencia Horario:* ${timeSlot}\n\n` +
       `Hola, deseo confirmar disponibilidad y coordinar la cita.`
     );
-    window.open(`https://wa.me/593994773533?text=${text}`, '_blank', 'noopener,noreferrer');
-
-    setTimeout(() => {
-      setSubmitted(false);
-      onClose();
-    }, 2500);
+    const enlace = `https://wa.me/593994773533?text=${text}`;
+    setEnlaceWhatsApp(enlace);
+    window.open(enlace, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -66,16 +62,8 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
           <span className="material-symbols-outlined text-[20px]">close</span>
         </button>
 
-        {submitted ? (
-          <div className="py-8 flex flex-col items-center text-center space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 rounded-full bg-[#caead8] text-[#004215] flex items-center justify-center">
-              <span className="material-symbols-outlined text-[36px]">check_circle</span>
-            </div>
-            <h3 className="text-xl font-bold text-[#004215]">¡Cita Registrada con Éxito!</h3>
-            <p className="text-xs text-[#41493f] max-w-xs leading-relaxed">
-              Un asesor inmobiliario colegiado de Inmo Astudillo se comunicará al <b>{phone || 'su número'}</b> en menos de 30 minutos para confirmar los detalles de la visita.
-            </p>
-          </div>
+        {enlaceWhatsApp ? (
+          <AvisoWhatsApp enlace={enlaceWhatsApp} onVolver={() => setEnlaceWhatsApp(null)} />
         ) : (
           <>
             <div className="flex items-center gap-3 mb-6">

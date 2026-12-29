@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Property, ViewType } from '../types';
+import { CategoryType, Property, ViewType } from '../types';
 import { PropertyCard } from '../components/PropertyCard';
+import { FiltrosBusqueda, Operacion } from '../lib/filtros';
 import securityPortraitImg from '../assets/images/regenerated_image_1790984978475.webp';
 
 interface HomeViewProps {
   onQuickView: (property: Property) => void;
   onScheduleVisit: (property: Property) => void;
   onNavigate: (view: ViewType) => void;
+  onSearch: (filtros: FiltrosBusqueda) => void;
   onOpenValuation: () => void;
   properties?: Property[];
   isAdmin?: boolean;
@@ -17,16 +19,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onQuickView,
   onScheduleVisit,
   onNavigate,
+  onSearch,
   onOpenValuation,
   properties = [],
   isAdmin = false,
   onDeleteProperty,
 }) => {
   // Search Bar State
-  const [searchIntent, setSearchIntent] = useState<'comprar' | 'alquilar' | 'proyectos'>('comprar');
-  const [searchLocation, setSearchLocation] = useState('Puyo, Pastaza, Ecuador');
-  const [searchType, setSearchType] = useState('Departamentos & Áticos');
-  const [searchBudget, setSearchBudget] = useState('Hasta $800,000 USD');
+  const [searchIntent, setSearchIntent] = useState<Operacion>('comprar');
+  const [searchLocation, setSearchLocation] = useState('');
+  const [searchType, setSearchType] = useState<CategoryType>('all');
+  const [searchBudget, setSearchBudget] = useState('');
 
   // Featured Portfolio Category Filter in Home
   const [homeCategory, setHomeCategory] = useState<'all' | 'residential' | 'land' | 'commercial'>('all');
@@ -61,7 +64,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onNavigate('propiedades');
+    onSearch({
+      operacion: searchIntent,
+      tipo: searchType,
+      lugar: searchLocation,
+      max: searchBudget ? Number(searchBudget) : null,
+    });
   };
 
   const handleQuickValuationSubmit = (e: React.FormEvent) => {
@@ -147,7 +155,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {/* Intent Tabs with Dynamic Vibrant Indicators */}
           <div className="flex items-center gap-2 pb-4 mb-4 border-b border-slate-100">
             <button
-              onClick={() => setSearchIntent('comprar')}
+              onClick={() => { setSearchIntent('comprar'); setSearchBudget(''); }}
               className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 searchIntent === 'comprar'
                   ? 'bg-gradient-to-r from-emerald-700 to-teal-800 text-white shadow-md shadow-emerald-900/15'
@@ -159,7 +167,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </button>
 
             <button
-              onClick={() => setSearchIntent('alquilar')}
+              onClick={() => { setSearchIntent('alquilar'); setSearchBudget(''); }}
               className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 searchIntent === 'alquilar'
                   ? 'bg-gradient-to-r from-sky-600 to-blue-700 text-white shadow-md shadow-sky-900/15'
@@ -170,17 +178,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <span>Alquilar</span>
             </button>
 
-            <button
-              onClick={() => setSearchIntent('proyectos')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                searchIntent === 'proyectos'
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md shadow-amber-900/15'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[16px] text-amber-200">domain</span>
-              <span>Proyectos Nuevos</span>
-            </button>
           </div>
 
           {/* Search Fields Grid */}
@@ -198,7 +195,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   type="text"
                   value={searchLocation}
                   onChange={(e) => setSearchLocation(e.target.value)}
-                  placeholder="Ciudad o Sector..."
+                  placeholder="Ej. Puyo, Tena, Las Palmas..."
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-9 pr-3 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
                 />
               </div>
@@ -215,13 +212,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </span>
                 <select
                   value={searchType}
-                  onChange={(e) => setSearchType(e.target.value)}
+                  onChange={(e) => setSearchType(e.target.value as CategoryType)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-9 pr-8 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white appearance-none cursor-pointer transition-all"
                 >
-                  <option>Departamentos & Áticos</option>
-                  <option>Casas & Villas</option>
-                  <option>Terrenos & Lotes</option>
-                  <option>Locales Comerciales</option>
+                  <option value="all">Todos</option>
+                  <option value="casa">Casas</option>
+                  <option value="terreno">Terrenos & Lotes</option>
+                  <option value="departamento">Departamentos</option>
+                  <option value="quinta">Quintas</option>
+                  <option value="comercial">Locales Comerciales</option>
                 </select>
                 <span className="material-symbols-outlined absolute right-3 text-slate-400 pointer-events-none text-[16px]">
                   expand_more
@@ -243,10 +242,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   onChange={(e) => setSearchBudget(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-9 pr-8 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white appearance-none cursor-pointer transition-all"
                 >
-                  <option>Hasta $200,000 USD</option>
-                  <option>Hasta $500,000 USD</option>
-                  <option>Hasta $800,000 USD</option>
-                  <option>Más de $800,000 USD</option>
+                  <option value="">Sin límite</option>
+                  {(searchIntent === 'alquilar' ? [200, 500, 1000] : [20000, 50000, 100000, 250000]).map((n) => (
+                    <option key={n} value={n}>
+                      Hasta ${n.toLocaleString('en-US')} USD
+                    </option>
+                  ))}
                 </select>
                 <span className="material-symbols-outlined absolute right-3 text-slate-400 pointer-events-none text-[16px]">
                   expand_more

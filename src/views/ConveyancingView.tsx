@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CONVEYANCING_STEPS, LEGAL_SERVICES, FAQS } from '../data/conveyancingData';
+import { AvisoWhatsApp } from '../components/AvisoWhatsApp';
 import securityPortraitImg from '../assets/images/regenerated_image_1790984978475.jpg';
 
 interface ConveyancingViewProps {
@@ -32,7 +33,7 @@ export const ConveyancingView: React.FC<ConveyancingViewProps> = ({ onOpenAppoin
 
   // Security banner image
   const securityImg = '/inmoastudillo-puyo.jpg';
-  const [formSubmitted, setFormSubmitted] = useState(false);
+  const [enlaceWhatsApp, setEnlaceWhatsApp] = useState<string | null>(null);
 
   // Toggle checkmark in checklist
   const toggleDoc = (id: string) => {
@@ -126,13 +127,18 @@ export const ConveyancingView: React.FC<ConveyancingViewProps> = ({ onOpenAppoin
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setFormSubmitted(true);
-    setTimeout(() => {
-      setFormSubmitted(false);
-      setClientName('');
-      setClientPhone('');
-      setPropertyNotes('');
-    }, 4000);
+    const text = encodeURIComponent(
+      `*Solicitud de Consulta de Trámite - Inmo Astudillo*\n\n` +
+      `👤 *Cliente:* ${clientName.trim()}\n` +
+      `📱 *Teléfono:* ${clientPhone.trim()}\n` +
+      `📋 *Trámite:* ${procedureType}\n` +
+      `📍 *Ubicación:* ${propertyLocation.trim()}\n` +
+      (propertyNotes.trim() ? `💬 *Detalles:* ${propertyNotes.trim()}\n` : '') +
+      `\nHola, deseo agendar una consulta.`
+    );
+    const enlace = `https://wa.me/593994773533?text=${text}`;
+    setEnlaceWhatsApp(enlace);
+    window.open(enlace, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -840,18 +846,12 @@ export const ConveyancingView: React.FC<ConveyancingViewProps> = ({ onOpenAppoin
                   Solicitud de Consulta Inmobiliaria
                 </h3>
                 <p className="text-xs text-[#41493f] mt-0.5">
-                  Complete el formulario y un especialista legal se comunicará en menos de 2 horas hábiles.
+                  Complete el formulario y envíenos su solicitud por WhatsApp.
                 </p>
               </div>
 
-              {formSubmitted ? (
-                <div className="py-8 text-center flex flex-col items-center gap-2 bg-[#caead8]/30 rounded-xl p-6 border border-[#a9c9b7]">
-                  <span className="material-symbols-outlined text-[36px] text-[#004215]">check_circle</span>
-                  <h4 className="text-base font-bold text-[#004215]">¡Solicitud Notarial Enviada!</h4>
-                  <p className="text-xs text-[#41493f]">
-                    Cbr. Daniel Astudillo revisará los antecedentes indicados y le contactará a la brevedad.
-                  </p>
-                </div>
+              {enlaceWhatsApp ? (
+                <AvisoWhatsApp enlace={enlaceWhatsApp} onVolver={() => setEnlaceWhatsApp(null)} />
               ) : (
                 <form onSubmit={handleFormSubmit} className="flex flex-col gap-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

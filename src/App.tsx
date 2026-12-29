@@ -1,6 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { ViewType, Property } from './types';
 import { listarPropiedades } from './lib/api';
+import { FiltrosBusqueda, filtrosAQuery } from './lib/filtros';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
@@ -183,6 +184,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSearch = (filtros: FiltrosBusqueda) => {
+    window.history.pushState({ view: 'propiedades' }, '', `/propiedades${filtrosAQuery(filtros)}`);
+    setCurrentView('propiedades');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleOpenQuickView = (property: Property) => {
     setQuickViewProperty(property);
   };
@@ -218,6 +225,7 @@ export default function App() {
             onQuickView={handleOpenQuickView}
             onScheduleVisit={handleScheduleVisit}
             onNavigate={handleNavigate}
+            onSearch={handleSearch}
             onOpenValuation={() => setIsValuationOpen(true)}
           />
         )}

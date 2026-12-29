@@ -87,7 +87,7 @@ export const Footer: React.FC<FooterProps> = ({
               <span className="material-symbols-outlined text-[18px]">call</span>
             </a>
             <a
-              href="mailto:consultas@inmoastudillo.com"
+              href="mailto:danielastudillo@hotmail.com"
               className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 flex items-center justify-center transition-all hover:scale-105 shadow-xs"
               title="Correo Electrónico"
             >

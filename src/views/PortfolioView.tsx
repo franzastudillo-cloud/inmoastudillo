@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Propiedad, listarPropiedades } from '../lib/api';
 import { PropertyCard } from '../components/PropertyCard';
 import { PropertyQuickViewModal } from '../components/PropertyQuickViewModal';
-import { ViewType } from '../types';
+import { CategoryType, ViewType } from '../types';
+import { FiltrosBusqueda, filtrarPropiedades, filtrosAQuery, filtrosDesdeQuery } from '../lib/filtros';
 
 interface PortfolioViewProps {
   onNavigate?: (view: ViewType) => void;
@@ -21,7 +22,13 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   // Filters & Ordering
-  const [filtroTipo, setFiltroTipo] = useState<'all' | 'casa' | 'terreno' | 'departamento' | 'quinta' | 'comercial'>('all');
+  const [filtros, setFiltros] = useState<FiltrosBusqueda>(() => filtrosDesdeQuery(window.location.search));
+  const cambiarFiltros = (nuevos: FiltrosBusqueda) => {
+    setFiltros(nuevos);
+    window.history.replaceState(window.history.state, '', `/propiedades${filtrosAQuery(nuevos)}`);
+  };
+  const hayBusqueda = Boolean(filtros.operacion || filtros.lugar || filtros.max);
+  const quitarBusqueda = () => cambiarFiltros({ operacion: null, tipo: 'all', lugar: '', max: null });
   const [orden, setOrden] = useState<'recientes' | 'precio_menor' | 'precio_mayor'>('recientes');
 
   // Selected for full detail modal
@@ -46,11 +53,7 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
 
   // Filtered and sorted properties
   const propiedadesFiltradas = useMemo(() => {
-    let resultado = [...propiedades];
-
-    if (filtroTipo !== 'all') {
-      resultado = resultado.filter((p) => p.tipo === filtroTipo);
-    }
+    const resultado = filtrarPropiedades(propiedades, filtros);
 
     if (orden === 'precio_menor') {
       resultado.sort((a, b) => a.precio - b.precio);
@@ -61,9 +64,9 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
     }
 
     return resultado;
-  }, [propiedades, filtroTipo, orden]);
+  }, [propiedades, filtros, orden]);
 
-  const tiposFiltro: { label: string; valor: 'all' | 'casa' | 'terreno' | 'departamento' | 'quinta' | 'comercial' }[] = [
+  const tiposFiltro: { label: string; valor: CategoryType }[] = [
     { label: 'Todos', valor: 'all' },
     { label: 'Casas', valor: 'casa' },
     { label: 'Terrenos', valor: 'terreno' },
@@ -101,9 +104,9 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               <button
                 key={t.valor}
                 type="button"
-                onClick={() => setFiltroTipo(t.valor)}
+                onClick={() => cambiarFiltros({ ...filtros, tipo: t.valor })}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                  filtroTipo === t.valor
+                  filtros.tipo === t.valor
                     ? 'bg-[#003816] text-amber-300 shadow-sm'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                 }`}
@@ -133,6 +136,26 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
 
       {/* Main Content Area */}
       <main className="max-w-7xl mx-auto px-6 lg:px-12 pt-10">
+        {hayBusqueda && (
+          <div className="mb-6 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-700">
+            <span>Su búsqueda:</span>
+            {filtros.operacion && (
+              <span className="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900">
+                {filtros.operacion === 'alquilar' ? 'Alquiler' : 'Venta'}
+              </span>
+            )}
+            {filtros.lugar && <span className="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900">{filtros.lugar}</span>}
+            {filtros.max && (
+              <span className="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900">
+                Hasta ${filtros.max.toLocaleString('en-US')}
+              </span>
+            )}
+            <button type="button" onClick={quitarBusqueda} className="px-3 py-1.5 underline cursor-pointer">
+              Ver todas las propiedades
+            </button>
+          </div>
+        )}
+
         {/* Loading Skeletons */}
         {cargando && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -194,7 +217,9 @@ export const PortfolioView: React.FC<PortfolioViewProps> = ({
               <span className="material-symbols-outlined text-[30px]">cottage</span>
             </div>
             <h3 className="text-lg font-bold text-slate-900">
-              Pronto publicaremos nuevas propiedades. Escríbenos por WhatsApp
+              {propiedades.length > 0
+                ? 'No hay propiedades con esos filtros por ahora'
+                : 'Pronto publicaremos nuevas propiedades. Escríbenos por WhatsApp'}
             </h3>
             <p className="text-xs text-slate-600 mt-2 leading-relaxed max-w-md mx-auto">
               Si estás buscando un inmueble específico en Puyo o Pastaza (casa, lote, local comercial, departamento o quinta), contáctanos directamente para ayudarte a encontrarlo antes de su publicación general.

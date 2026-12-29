@@ -3,6 +3,7 @@ type Env = {
   FOTOS: any;
   ASSETS: { fetch: (r: Request) => Promise<Response> };
   ADMIN_PASSWORD?: string;
+  LIMITE_LOGIN: { limit: (o: { key: string }) => Promise<{ success: boolean }> };
 };
 
 const MAX_PUBLICACIONES = 20;
@@ -46,6 +47,9 @@ async function esAdmin(request: Request, env: Env) {
 
 async function login(request: Request, env: Env) {
   if (!env.ADMIN_PASSWORD) return json({ error: 'El administrador no está configurado' }, 503);
+  const ip = request.headers.get('CF-Connecting-IP') || 'desconocida';
+  const { success } = await env.LIMITE_LOGIN.limit({ key: `login:${ip}` });
+  if (!success) return json({ error: 'Demasiados intentos. Espera un minuto y vuelve a probar' }, 429, { 'Retry-After': '60' });
   let body: any = {};
   try { body = await request.json(); } catch {}
   const intento = typeof body.password === 'string' ? body.password : '';

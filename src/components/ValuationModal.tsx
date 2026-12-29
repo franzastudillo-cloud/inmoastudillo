@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AvisoWhatsApp } from './AvisoWhatsApp';
 
 interface ValuationModalProps {
   isOpen: boolean;
@@ -10,14 +11,12 @@ export const ValuationModal: React.FC<ValuationModalProps> = ({ isOpen, onClose 
   const [propertyType, setPropertyType] = useState('Departamento / Casa');
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [enlaceWhatsApp, setEnlaceWhatsApp] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-
     const text = encodeURIComponent(
       `*Solicitud de Avalúo Comercial Gratuito - Inmo Astudillo*\n\n` +
       `👤 *Propietario:* ${contactName}\n` +
@@ -26,12 +25,9 @@ export const ValuationModal: React.FC<ValuationModalProps> = ({ isOpen, onClose 
       `🏠 *Tipo de Inmueble:* ${propertyType}\n\n` +
       `Hola, solicito el informe estimativo de valor comercial de mi propiedad.`
     );
-    window.open(`https://wa.me/593994773533?text=${text}`, '_blank', 'noopener,noreferrer');
-
-    setTimeout(() => {
-      setSubmitted(false);
-      onClose();
-    }, 2800);
+    const enlace = `https://wa.me/593994773533?text=${text}`;
+    setEnlaceWhatsApp(enlace);
+    window.open(enlace, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -51,16 +47,8 @@ export const ValuationModal: React.FC<ValuationModalProps> = ({ isOpen, onClose 
           <span className="material-symbols-outlined text-[20px]">close</span>
         </button>
 
-        {submitted ? (
-          <div className="py-8 flex flex-col items-center text-center space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 rounded-full bg-[#caead8] text-[#004215] flex items-center justify-center">
-              <span className="material-symbols-outlined text-[36px]">verified</span>
-            </div>
-            <h3 className="text-xl font-bold text-[#004215]">¡Solicitud de Avalúo Comercial Recibida!</h3>
-            <p className="text-xs text-[#41493f] max-w-sm leading-relaxed">
-              Nuestro perito en avalúos inmobiliarios iniciará el estudio comparativo de mercado para su inmueble en <b>{address}</b>. En menos de 24 horas recibirá el informe pericial sin costo ni exclusividad obligatoria.
-            </p>
-          </div>
+        {enlaceWhatsApp ? (
+          <AvisoWhatsApp enlace={enlaceWhatsApp} onVolver={() => setEnlaceWhatsApp(null)} />
         ) : (
           <>
             <div className="flex items-center gap-3 mb-6">
