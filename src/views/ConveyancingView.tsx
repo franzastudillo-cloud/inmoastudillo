@@ -174,10 +174,10 @@ export const ConveyancingView: React.FC<ConveyancingViewProps> = ({ onOpenAppoin
               </div>
 
               <div className="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-[#e1e3e0] shadow-sm">
-                <span className="material-symbols-outlined text-[22px] text-[#326b00]">timer</span>
+                <span className="material-symbols-outlined text-[22px] text-[#326b00]">policy</span>
                 <div className="flex flex-col">
-                  <span className="text-xs font-bold text-[#191c1b]">Gravámenes en 24h</span>
-                  <span className="text-[10px] text-[#717a6e]">Verificación Express</span>
+                  <span className="text-xs font-bold text-[#191c1b]">Compre sin sorpresas</span>
+                  <span className="text-[10px] text-[#717a6e]">Revisamos hipotecas y embargos</span>
                 </div>
               </div>
 
