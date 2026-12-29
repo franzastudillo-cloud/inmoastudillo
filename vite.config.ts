@@ -146,6 +146,8 @@ Extrae la información inmobiliaria para un banner publicitario. Devuelve ÚNICA
     ],
     build: {
       target: 'esnext',
+      // Carpeta nueva: descarta copias erróneas que algún navegador guardó por un año
+      assetsDir: 'assets/v2',
       cssCodeSplit: true,
       chunkSizeWarningLimit: 600,
       rollupOptions: {
